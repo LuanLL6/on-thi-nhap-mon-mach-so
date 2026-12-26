@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Download,
   RotateCcw,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { ALL_QUESTIONS, EXAM_SETS } from '../data/questions';
@@ -21,6 +22,7 @@ interface DashboardViewProps {
     status?: 'all' | 'unanswered' | 'wrong' | 'flagged';
   }) => void;
   onStartOfficialExam: (examSetId: string) => void;
+  onOpenLearn: () => void;
   onExport: () => void;
   onImport: (text: string) => { ok: boolean; message: string };
   onReset: () => void;
@@ -30,6 +32,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   progress,
   onQuickPractice,
   onStartOfficialExam,
+  onOpenLearn,
   onExport,
   onImport,
   onReset,
@@ -80,8 +83,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
+                onClick={onOpenLearn}
+                className="focus-ring inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+              >
+                <Sparkles className="h-4 w-4" />
+                Vào Học &amp; Chơi (8 chặng · {Object.keys(progress.learn.completedStages).length}/8)
+              </button>
+              <button
+                type="button"
                 onClick={() => onStartOfficialExam('ex-2526-hk1')}
-                className="focus-ring inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors"
+                className="focus-ring inline-flex items-center gap-2 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
               >
                 <ClipboardCheck className="h-4 w-4" />
                 Làm đề HK1 2025–2026

@@ -127,4 +127,122 @@ export interface ProgressState {
   flaggedIds: string[];
   examHistory: ExamAttemptRecord[];
   theme: 'light' | 'dark';
+  soundEnabled: boolean;
+  learn: LearnProgress;
+}
+
+export type InteractiveLabId =
+  | 'full-adder'
+  | 'decoder-24'
+  | 'mux-41'
+  | 'parity-comp'
+  | 'flip-flop'
+  | 'ripple-counter'
+  | 'sync-counter'
+  | 'shift-register';
+
+export interface LearnStageCompletion {
+  completedAt: number;
+  bestAccuracy: number;
+  stars: 1 | 2 | 3;
+  runs: number;
+}
+
+export interface LearnProgress {
+  xp: number;
+  bestStreak: number;
+  labMissionsDone: string[];
+  completedStages: Record<string, LearnStageCompletion>;
+  unlockedBadges: string[];
+}
+
+export interface LearnBadge {
+  id: string;
+  title: string;
+  description: string;
+  icon: 'sparkles' | 'cpu' | 'clock' | 'zap' | 'flame' | 'star' | 'trophy' | 'target';
+}
+
+export interface LearnConceptStep {
+  id: string;
+  kind: 'concept';
+  title: string;
+  summary: string;
+  keyPoints: string[];
+  mnemonic: string;
+  previewLab?: InteractiveLabId;
+}
+
+export interface LearnLabMissionStep {
+  id: string;
+  kind: 'lab_mission';
+  title: string;
+  missionId: string;
+  labId: InteractiveLabId;
+  goal: string;
+  hint: string;
+  explanation: string;
+}
+
+export interface LearnMatchPair {
+  id: string;
+  left: string;
+  right: string;
+}
+
+export interface LearnMatchStep {
+  id: string;
+  kind: 'match';
+  title: string;
+  instruction: string;
+  pairs: LearnMatchPair[];
+  explanation: string;
+}
+
+export interface LearnTableCell {
+  value: string;
+  blank?: boolean;
+  answer?: string;
+}
+
+export interface LearnTableFillStep {
+  id: string;
+  kind: 'table_fill';
+  title: string;
+  instruction: string;
+  headers: string[];
+  rows: LearnTableCell[][];
+  choices: string[];
+  explanation: string;
+}
+
+export interface LearnQuickCheckStep {
+  id: string;
+  kind: 'quick_check';
+  title: string;
+  prompt: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation: string;
+}
+
+export type LearnStep =
+  | LearnConceptStep
+  | LearnLabMissionStep
+  | LearnMatchStep
+  | LearnTableFillStep
+  | LearnQuickCheckStep;
+
+export interface LearnStage {
+  id: string;
+  order: number;
+  chapter: QuestionChapter;
+  title: string;
+  shortTitle: string;
+  tagline: string;
+  estimatedMinutes: number;
+  labId: InteractiveLabId;
+  practiceTopic: string;
+  xpReward: number;
+  steps: LearnStep[];
 }
