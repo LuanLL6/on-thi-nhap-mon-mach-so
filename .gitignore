@@ -1,0 +1,13 @@
+# Dependencies & build outputs
+quiz-app/node_modules/
+quiz-app/dist/
+quiz-app/dist-offline/
+
+# Local env & secrets
+.env
+.env.*
+
+# Editor & OS junk
+.DS_Store
+Thumbs.db
+*.log
