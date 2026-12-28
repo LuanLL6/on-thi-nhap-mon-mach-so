@@ -3,11 +3,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   CheckCircle2,
   ExternalLink,
   RotateCcw,
   Search,
   Shuffle,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -17,6 +19,7 @@ import {
   DIFFICULTY_LABELS,
   SOURCE_LABELS,
 } from '../data/questions';
+import { findLessonByTopic } from '../data/theoryLessons';
 import type { ProgressState } from '../data/types';
 import {
   filterQuestions,
@@ -26,6 +29,7 @@ import {
   type QuizFilter,
 } from '../utils/quizLogic';
 import { CircuitDiagram } from './CircuitDiagrams';
+import { TheoryLessonPanel } from './TheoryLessonPanel';
 
 interface PracticeViewProps {
   filter: QuizFilter;
@@ -54,6 +58,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [sessionSelected, setSessionSelected] = useState<Record<string, number>>({});
+  const [theoryOpen, setTheoryOpen] = useState(false);
 
   const flaggedSet = useMemo(() => new Set(progress.flaggedIds), [progress.flaggedIds]);
 
@@ -101,9 +106,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     });
   };
 
-  // Keyboard shortcuts: 1-4 / A-D, ArrowLeft/Right, F flag
+  // Keyboard shortcuts: 1-4 / A-D, ArrowLeft/Right, F flag, Escape close modal
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && theoryOpen) {
+        setTheoryOpen(false);
+        return;
+      }
+      if (theoryOpen) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (!current) return;
@@ -117,6 +127,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const activeTheoryLesson = current ? findLessonByTopic(current.question.topic) : null;
 
   return (
     <div className="space-y-5">
@@ -315,18 +327,28 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onToggleFlag(current.question.id)}
-              className={`focus-ring inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                isFlagged
-                  ? 'border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]'
-                  : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
-              }`}
-            >
-              <Bookmark className="h-3.5 w-3.5" fill={isFlagged ? 'currentColor' : 'none'} />
-              {isFlagged ? 'Đã gắn cờ' : 'Gắn cờ (F)'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTheoryOpen(true)}
+                className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors cursor-pointer"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Xem lý thuyết</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleFlag(current.question.id)}
+                className={`focus-ring inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  isFlagged
+                    ? 'border-[var(--warn)] bg-[var(--warn-soft)] text-[var(--warn)]'
+                    : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]'
+                }`}
+              >
+                <Bookmark className="h-3.5 w-3.5" fill={isFlagged ? 'currentColor' : 'none'} />
+                {isFlagged ? 'Đã gắn cờ' : 'Gắn cờ (F)'}
+              </button>
+            </div>
           </div>
 
           {/* Prompt */}
@@ -482,6 +504,51 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             </button>
           </div>
         </article>
+      )}
+
+      {/* In-place From-Scratch Theory Modal */}
+      {theoryOpen && activeTheoryLesson && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-6 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Lý thuyết: ${activeTheoryLesson.title}`}
+          onClick={() => setTheoryOpen(false)}
+        >
+          <div
+            className="surface relative w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 px-4 sm:px-6 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-color)] flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent)]">
+                <BookOpen className="h-4 w-4" />
+                Giảng từ gốc cho câu hỏi này
+              </span>
+              <button
+                type="button"
+                onClick={() => setTheoryOpen(false)}
+                aria-label="Đóng lý thuyết"
+                className="focus-ring inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
+              <TheoryLessonPanel lesson={activeTheoryLesson} compact />
+
+              <div className="pt-2 border-t border-[var(--border-color)] flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setTheoryOpen(false)}
+                  className="focus-ring rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-bold text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+                >
+                  Đóng &amp; làm tiếp câu này
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

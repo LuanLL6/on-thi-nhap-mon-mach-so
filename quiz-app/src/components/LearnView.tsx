@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
   Cpu,
   Clock,
@@ -17,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { LEARN_BADGES, LEARN_STAGES } from '../data/learnStages';
+import { THEORY_LESSONS } from '../data/theoryLessons';
 import type {
   InteractiveLabId,
   LearnBadge,
@@ -30,6 +32,7 @@ import type {
 import { calcComboMultiplier, calcStars } from '../utils/circuitSim';
 import { playCorrect, playStageWin, playSwitch, playWrong } from '../utils/soundFx';
 import { InteractiveLab, LAB_META } from './InteractiveCircuits';
+import { TheoryLessonPanel } from './TheoryLessonPanel';
 
 interface LearnViewProps {
   learn: LearnProgress;
@@ -45,7 +48,7 @@ interface LearnViewProps {
   onOpenPracticeTopic: (chapter: QuestionChapter, topic: string) => void;
 }
 
-type HubSection = 'path' | 'sandbox' | 'badges';
+type HubSection = 'path' | 'theory' | 'sandbox' | 'badges';
 
 const BADGE_ICONS: Record<LearnBadge['icon'], React.ComponentType<{ className?: string }>> = {
   sparkles: Sparkles,
@@ -77,6 +80,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
 }) => {
   const [hubSection, setHubSection] = useState<HubSection>('path');
   const [activeStageId, setActiveStageId] = useState<string | null>(null);
+  const [activeLessonId, setActiveLessonId] = useState<string>(THEORY_LESSONS[0].id);
   const [sandboxLab, setSandboxLab] = useState<InteractiveLabId>('full-adder');
   const [summary, setSummary] = useState<{
     stage: LearnStage;
@@ -266,6 +270,17 @@ export const LearnView: React.FC<LearnViewProps> = ({
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  playSwitch(soundEnabled);
+                  setHubSection('theory');
+                }}
+                className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-4 py-2.5 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white cursor-pointer transition-colors"
+              >
+                <BookOpen className="h-4 w-4" />
+                Đọc giảng từ gốc (mất gốc Ch.5–6)
+              </button>
+              <button
+                type="button"
                 onClick={() => setHubSection('sandbox')}
                 className="focus-ring inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] cursor-pointer"
               >
@@ -309,6 +324,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
         {(
           [
             { id: 'path', label: 'Lộ trình 8 chặng', icon: Sparkles },
+            { id: 'theory', label: 'Giảng từ gốc (8 bài)', icon: BookOpen },
             { id: 'sandbox', label: 'Phòng mạch tự do', icon: Cpu },
             { id: 'badges', label: `Huy hiệu (${learn.unlockedBadges.length}/${LEARN_BADGES.length})`, icon: Award },
           ] as const
@@ -423,6 +439,95 @@ export const LearnView: React.FC<LearnViewProps> = ({
         </div>
       )}
 
+      {/* 1b. From-scratch Theory Lessons */}
+      {hubSection === 'theory' && (() => {
+        const curIdx = Math.max(0, THEORY_LESSONS.findIndex((l) => l.id === activeLessonId));
+        const curLesson = THEORY_LESSONS[curIdx];
+        const prevLesson = curIdx > 0 ? THEORY_LESSONS[curIdx - 1] : null;
+        const nextLesson = curIdx < THEORY_LESSONS.length - 1 ? THEORY_LESSONS[curIdx + 1] : null;
+        return (
+          <section className="space-y-4">
+            <div className="surface rounded-2xl p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  Chọn bài giảng từ gốc (mất gốc Chương 5 &amp; 6)
+                </h2>
+                <span className="text-xs text-[var(--text-muted)]">
+                  Giải thích đời thường · không cần học vẹt
+                </span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {THEORY_LESSONS.map((l) => {
+                  const active = l.id === curLesson.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => {
+                        playSwitch(soundEnabled);
+                        setActiveLessonId(l.id);
+                      }}
+                      className={`focus-ring text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <span>{l.chapter === 'ch5' ? 'Ch.5' : 'Ch.6'} · Bài {l.order}</span>
+                        <span className="opacity-75">{l.readMinutes}p</span>
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold mt-1 leading-snug">
+                        {l.shortTitle}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <article className="surface rounded-2xl p-5 sm:p-7 space-y-6">
+              <TheoryLessonPanel
+                lesson={curLesson}
+                onStartStage={startStage}
+                onPracticeTopic={onOpenPracticeTopic}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-color)]">
+                <button
+                  type="button"
+                  disabled={!prevLesson}
+                  onClick={() => {
+                    if (!prevLesson) return;
+                    playSwitch(soundEnabled);
+                    setActiveLessonId(prevLesson.id);
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  className="focus-ring inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3.5 py-2 text-xs sm:text-sm font-medium text-[var(--text-primary)] disabled:opacity-40 hover:bg-[var(--bg-subtle)] cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {prevLesson ? `Bài ${prevLesson.order}: ${prevLesson.shortTitle}` : 'Bài đầu'}
+                </button>
+                <button
+                  type="button"
+                  disabled={!nextLesson}
+                  onClick={() => {
+                    if (!nextLesson) return;
+                    playSwitch(soundEnabled);
+                    setActiveLessonId(nextLesson.id);
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-40 hover:bg-[var(--accent-hover)] cursor-pointer"
+                >
+                  {nextLesson ? `Bài ${nextLesson.order}: ${nextLesson.shortTitle}` : 'Hết 8 bài'}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </article>
+          </section>
+        );
+      })()}
+
       {/* 2. Free Circuit Sandbox */}
       {hubSection === 'sandbox' && (
         <section className="surface rounded-2xl p-5 sm:p-6 space-y-5">
@@ -533,6 +638,12 @@ function StageRunner({
   const [scoredFirstTry, setScoredFirstTry] = useState<Record<string, boolean>>({});
   const [completedMissions, setCompletedMissions] = useState<string[]>([]);
   const [stepDone, setStepDone] = useState(false);
+  const [showFullTheory, setShowFullTheory] = useState(false);
+
+  const stageLesson = useMemo(
+    () => THEORY_LESSONS.find((l) => l.stageId === stage.id) ?? null,
+    [stage.id],
+  );
 
   const step = stage.steps[stepIdx];
   const progressPct = Math.round(((stepIdx + (stepDone ? 1 : 0)) / stage.steps.length) * 100);
@@ -640,6 +751,28 @@ function StageRunner({
               <Lightbulb className="h-4 w-4 text-[var(--warn)] shrink-0 mt-0.5" />
               <span>{step.mnemonic}</span>
             </div>
+            {stageLesson && (
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSwitch(soundEnabled);
+                    setShowFullTheory((v) => !v);
+                  }}
+                  className="focus-ring inline-flex items-center gap-2 rounded-lg border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white cursor-pointer transition-colors"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  {showFullTheory
+                    ? 'Thu gọn bài giảng chi tiết'
+                    : 'Mất gốc phần này? Mở bài giảng chi tiết'}
+                </button>
+                {showFullTheory && (
+                  <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+                    <TheoryLessonPanel lesson={stageLesson} compact />
+                  </div>
+                )}
+              </div>
+            )}
             {step.previewLab && (
               <div className="space-y-1.5 pt-1">
                 <div className="text-xs font-bold text-[var(--text-muted)]">

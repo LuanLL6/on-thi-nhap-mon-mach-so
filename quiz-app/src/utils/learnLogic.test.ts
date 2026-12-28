@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEARN_BADGES, LEARN_STAGES } from '../data/learnStages';
 import { ALL_QUESTIONS } from '../data/questions';
+import { findLessonByTopic, THEORY_LESSONS } from '../data/theoryLessons';
 import {
   calcComboMultiplier,
   calcStars,
@@ -153,5 +154,26 @@ describe('Gamification & stage data integrity', () => {
     expect(badges).toContain('perfect-stage');
     expect(badges).toContain('exam-ready');
     expect(badges).not.toContain('ch5-master');
+  });
+
+  it('maps every single quiz question to a valid from-scratch theory lesson', () => {
+    const stageIds = new Set(LEARN_STAGES.map((s) => s.id));
+    expect(THEORY_LESSONS).toHaveLength(8);
+    expect(new Set(THEORY_LESSONS.map((l) => l.id)).size).toBe(8);
+
+    const mappedTopics = new Set<string>();
+    for (const lesson of THEORY_LESSONS) {
+      expect(stageIds.has(lesson.stageId)).toBe(true);
+      expect(lesson.introAnalogy.trim().length).toBeGreaterThan(20);
+      expect(lesson.sections.length).toBeGreaterThanOrEqual(2);
+      expect(lesson.examTraps.length).toBeGreaterThanOrEqual(2);
+      for (const t of lesson.topics) mappedTopics.add(t);
+    }
+
+    for (const q of ALL_QUESTIONS) {
+      expect(mappedTopics.has(q.topic)).toBe(true);
+      const found = findLessonByTopic(q.topic);
+      expect(found.topics).toContain(q.topic);
+    }
   });
 });
